@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart - Pharma Choice</title>
+    <link href="../static/css/style.css" rel="stylesheet">
+    <script type="text/javascript" src="../static/js/validations.js"></script>
+    <script src="../static/js/session_fetch.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5; }
+        
+        .navbar {
+            background: #1a1a2e;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .navbar a { color: white; text-decoration: none; padding: 8px 15px; border-radius: 5px; transition: background 0.3s; }
+        .navbar a:hover { background: #e94560; }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #1a1a2e; border-bottom: 2px solid #e94560; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #1a1a2e; color: white; padding: 12px; text-align: left; }
+        .data-table td { padding: 10px; border-bottom: 1px solid #ddd; }
+        .data-table tr:hover { background: #f5f5f5; }
+        
+        .btn-remove { background: #dc3545; color: white; padding: 5px 10px; text-decoration: none; border-radius: 5px; font-size: 12px; border: none; cursor: pointer; }
+        .btn-remove:hover { background: #b02a37; }
+        
+        .cart-actions { display: flex; justify-content: space-between; margin-top: 20px; gap: 15px; }
+        .btn-continue { background: #6c757d; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; }
+        .btn-checkout { background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn-checkout:hover { background: #1e7e34; }
+        
+        .empty-cart { text-align: center; padding: 50px; }
+        .alert { padding: 10px; margin-bottom: 15px; border-radius: 5px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* Payment Modal Styles */
+        .payment-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .payment-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 500px;
+            max-width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .payment-modal-content h3 { color: #1a1a2e; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .close-modal { cursor: pointer; font-size: 24px; color: #999; transition: color 0.2s; }
+        .close-modal:hover { color: #e94560; }
+        .payment-amount { background: #f0f2f5; padding: 15px; border-radius: 10px; text-align: center; margin: 15px 0; font-size: 20px; font-weight: bold; color: #e94560; }
+        
+        /* Payment Method Tabs */
+        .payment-tabs { display: flex; gap: 10px; margin: 20px 0; border-bottom: 2px solid #eee; }
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-radius: 8px 8px 0 0;
+        }
+        .tab-btn.active { color: #e94560; border-bottom: 3px solid #e94560; background: #fff0f3; }
+        .tab-btn:hover { color: #e94560; }
+        
+        /* Payment Panels */
+        .payment-panel { display: none; padding: 20px 0; }
+        .payment-panel.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #333; font-size: 13px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border 0.2s; }
+        .form-group input:focus { outline: none; border-color: #e94560; box-shadow: 0 0 0 2px rgba(233,69,96,0.2); }
+        
+        .upi-options { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .upi-app { flex: 1; text-align: center; padding: 12px; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; transition: all 0.2s; min-width: 80px; }
+        .upi-app.selected { border-color: #e94560; background: #fff0f3; }
+        .upi-app:hover { border-color: #e94560; }
+        
+        .card-row { display: flex; gap: 15px; }
+        .card-row .form-group { flex: 1; }
+        
+        .btn-pay {
+            width: 100%;
+            padding: 14px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s;
+        }
+        .btn-pay:hover { background: #1e7e34; }
+        .btn-pay:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        .netbanking-options { display: flex; flex-direction: column; gap: 10px; max-height: 200px; overflow-y: auto; }
+        .bank-option { display: flex; align-items: center; gap: 15px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .bank-option.selected { border-color: #e94560; background: #fff0f3; }
+        .bank-option:hover { border-color: #e94560; }
+        .bank-option input { width: auto; margin: 0; }
+        
+        .secure-badge { text-align: center; margin-top: 15px; font-size: 12px; color: #666; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .qr-payment-box { background: #f7f7f7; border: 1px dashed #ccc; border-radius: 14px; padding: 18px; text-align: center; margin-bottom: 18px; }
+        .qr-payment-box img { width: 260px; height: 260px; max-width: 100%; display: block; margin: 0 auto; object-fit: contain; background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .qr-payment-box p { margin-top: 12px; color: #555; font-size: 13px; }
+        .qr-payment-box strong { color: #1a1a2e; }
+        
+        .error-message { color: #dc3545; font-size: 12px; margin-top: 5px; display: block; }
+        .success-message { color: #28a745; font-size: 12px; margin-top: 5px; display: block; }
+        
+        @media (max-width: 768px) {
+            .cart-actions { flex-direction: column; }
+            .card-row { flex-direction: column; gap: 0; }
+            .upi-options { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="/user/dashboard">Dashboard</a>
+        <a href="/user/drugs">All Drugs</a>
+        <a href="/user/cart" class="cart-link">🛒 Cart <span class="cart-badge" id="cartBadge">0</span></a>
+        <a href="/user/myorders">My Orders</a>
+        <a href="/logout">Logout</a>
+    </div>
+
+    <div class="container">
+        <h2>🛒 My Cart</h2>
+        
+        <div id="flashMessages"></div>
+        <div id="cartContent">
+            <div style="text-align: center; padding: 50px;">Loading cart...</div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="payment-modal">
+        <div class="payment-modal-content">
+            <h3>
+                💳 Complete Payment
+                <span class="close-modal" onclick="closePaymentModal()">&times;</span>
+            </h3>
+            <div class="payment-amount" id="paymentAmount">Total: ₹0</div>
+            
+            <!-- Payment Method Tabs -->
+            <div class="payment-tabs">
+                <button class="tab-btn active" data-panel="upi">📱 UPI</button>
+                <button class="tab-btn" data-panel="card">💳 Card</button>
+                <button class="tab-btn" data-panel="netbanking">🏦 Net Banking</button>
+            </div>
+            
+            <!-- UPI Panel -->
+            <div id="upiPanel" class="payment-panel active">
+                <div class="qr-payment-box">
+                    <img id="upiQrImage" src="/static/payment-qr.png" alt="UPI Payment QR">
+                    <p>Scan this QR in any UPI app to pay <strong id="qrAmountText">₹0.00</strong></p>
+                </div>
+                <div class="upi-options">
+                    <div class="upi-app" data-app="PhonePe">📱 PhonePe</div>
+                    <div class="upi-app" data-app="Google Pay">🟢 Google Pay</div>
+                    <div class="upi-app" data-app="Paytm">💙 Paytm</div>
+                    <div class="upi-app" data-app="Amazon Pay">📦 Amazon Pay</div>
+                </div>
+                <div class="form-group">
+                    <label>UPI ID / VPA</label>
+                    <input type="text" id="upiId" placeholder="username@okhdfcbank or 9876543210@paytm">
+                    <span id="upiError" class="error-message"></span>
+                    <span id="upiSuccess" class="success-message"></span>
+                </div>
+                <div class="secure-badge">
+                    <span>🔒 UPI Secure</span>
+                    <span>⚡ Instant Payment</span>
+                </div>
+                <button class="btn-pay" id="upiPayBtn" onclick="validateAndProcessUPI()">✅ Pay Now via UPI</button>
+            </div>
+            
+            <!-- Card Panel -->
+            <div id="cardPanel" class="payment-panel">
+                <div class="form-group">
+                    <label>Card Number</label>
+                    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+                    <span id="cardError" class="error-message"></span>
+                </div>
+                <div class="card-row">
+                    <div class="form-group">
+                        <label>Expiry Date</label>
+                        <input type="text" id="expiry" placeholder="MM/YY" maxlength="5">
+                        <span id="expiryError" class="error-message"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="password" id="cvv" placeholder="123" maxlength="4">
+                        <span id="cvvError" class="error-message"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Cardholder Name</label>
+                    <input type="text" id="cardName" placeholder="Name on card">
+                    <span id="cardNameError" class="error-message"></span>
+                </div>
+                <div class="secure-badge">
+                    <span>🔒 PCI DSS Compliant</span>
+                    <span>💳 Visa / Mastercard / RuPay</span>
+                </div>
+                <button class="btn-pay" id="cardPayBtn" onclick="validateAndProcessCard()">💳 Pay Now via Card</button>
+            </div>
+            
+            <!-- Net Banking Panel -->
+            <div id="netbankingPanel" class="payment-panel">
+                <div class="netbanking-options">
+                    <div class="bank-option" data-bank="SBI">
+                        <input type="radio" name="bank" value="SBI"> 🏦 State Bank of India
+                    </div>
+                    <div class="bank-option" data-bank="HDFC">
+                        <input type="radio" name="bank" value="HDFC"> 🏦 HDFC Bank
+                    </div>
+                    <div class="bank-option" data-bank="ICICI">
+                        <input type="radio" name="bank" value="ICICI"> 🏦 ICICI Bank
+                    </div>
+                    <div class="bank-option" data-bank="Axis">
+                        <input type="radio" name="bank" value="Axis"> 🏦 Axis Bank
+                    </div>
+                    <div class="bank-option" data-bank="Kotak">
+                        <input type="radio" name="bank" value="Kotak"> 🏦 Kotak Mahindra Bank
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Net Banking ID / Customer ID</label>
+                    <input type="text" id="netbankingId" placeholder="Enter your customer ID">
+                    <span id="netIdError" class="error-message"></span>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="netbankingPassword" placeholder="Enter your password">
+                    <span id="netPassError" class="error-message"></span>
+                </div>
+                <div class="secure-badge">
+                    <span>🔒 256-bit SSL Secure</span>
+                    <span>🏦 All Major Banks</span>
+                </div>
+                <button class="btn-pay" id="netPayBtn" onclick="validateAndProcessNetBanking()">🏦 Pay Now via Net Banking</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentCartTotal = 0;
+        let selectedUpiApp = 'PhonePe';
+        let selectedBank = 'SBI';
+
+        function showFlash(message, type) {
+            const flashDiv = document.getElementById('flashMessages');
+            flashDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => { if(flashDiv) flashDiv.innerHTML = ''; }, 3000);
+        }
+
+        function loadCart() {
+            safeJsonFetch('/user/cart/data')
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById('cartContent').innerHTML = `<div class="empty-cart"><p>${data.error}</p><a href="/user/drugs" class="btn-continue">Start Shopping</a></div>`;
+                        return;
+                    }
+                    
+                    currentCartTotal = data.total;
+                    
+                    if (data.cart_items.length === 0) {
+                        document.getElementById('cartContent').innerHTML = `<div class="empty-cart"><p>Your cart is empty.</p><a href="/user/drugs" class="btn-continue">Start Shopping</a></div>`;
+                        return;
+                    }
+                    
+                    let html = '<table class="data-table"><thead><tr><th>Drug Name</th><th>Category</th><th>Qty</th><th>Price</th><th>Total</th><th>Action</th></tr></thead><tbody>';
+                    
+                    data.cart_items.forEach(item => {
+                        html += `<tr>
+                            <td>${item.drug_name}</td>
+                            <td>${item.category}</td>
+                            <td>${item.quantity}</td>
+                            <td>₹${item.final_price}</td>
+                            <td>₹${item.item_total}</td>
+                            <td><button class="btn-remove" onclick="removeFromCart(${item.cart_id})">Remove</button></td>
+                         </tr>`;
+                    });
+                    
+                    html += `</tbody><tfoot><tr><td colspan="4"><strong>Grand Total</strong></td><td colspan="2"><strong>₹${data.total}</strong></td></tr></tfoot></table>`;
+                    html += `<div class="cart-actions">
+                        <a href="/user/drugs" class="btn-continue">Continue Shopping</a>
+                        <button class="btn-checkout" onclick="showPaymentModal()">Proceed to Checkout</button>
+                    </div>`;
+                    
+                    document.getElementById('cartContent').innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('cartContent').innerHTML = '<div class="empty-cart"><p>Error loading cart</p></div>';
+                });
+        }
+
+        function removeFromCart(cartId) {
+            safeJsonFetch(`/user/removefromcart/${cartId}`, { method: 'POST' })
+                .then(data => {
+                    if (data.success) {
+                        showFlash(data.message, 'success');
+                        loadCart();
+                        updateCartCount();
+                    } else {
+                        showFlash(data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showFlash('Error removing item', 'error');
+                });
+        }
+
+        function updateCartCount() {
+            safeJsonFetch('/api/cart/count')
+                .then(data => {
+                    const cartCountElem = document.getElementById('cartCount');
+                    if (cartCountElem) cartCountElem.innerHTML = data.count;
+                    const cartBadge = document.getElementById('cartBadge');
+                    if (cartBadge) cartBadge.innerHTML = data.count;
+                })
+                .catch(error => console.log('Error:', error));
+        }
+
+        function showPaymentModal() {
+            if (currentCartTotal === 0) {
+                showFlash('Cart is empty!', 'error');
+                return;
+            }
+            document.getElementById('paymentAmount').innerHTML = `Total: ₹${currentCartTotal.toFixed(2)}`;
+            document.getElementById('qrAmountText').innerHTML = `₹${currentCartTotal.toFixed(2)}`;
+            document.getElementById('upiQrImage').src = `/user/payment-qr?amount=${encodeURIComponent(currentCartTotal.toFixed(2))}&_=${Date.now()}`;
+            document.getElementById('paymentModal').style.display = 'flex';
+            
+            // Reset all validation messages
+            clearAllValidationMessages();
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').style.display = 'none';
+            resetPaymentForms();
+        }
+
+        function resetPaymentForms() {
+            // Reset UPI
+            document.getElementById('upiId').value = '';
+            document.getElementById('upiError').innerHTML = '';
+            document.getElementById('upiSuccess').innerHTML = '';
+            
+            // Reset Card
+            document.getElementById('cardNumber').value = '';
+            document.getElementById('expiry').value = '';
+            document.getElementById('cvv').value = '';
+            document.getElementById('cardName').value = '';
+            document.getElementById('cardError').innerHTML = '';
+            document.getElementById('expiryError').innerHTML = '';
+            document.getElementById('cvvError').innerHTML = '';
+            document.getElementById('cardNameError').innerHTML = '';
+            
+            // Reset Net Banking
+            document.getElementById('netbankingId').value = '';
+            document.getElementById('netbankingPassword').value = '';
+            document.getElementById('netIdError').innerHTML = '';
+            document.getElementById('netPassError').innerHTML = '';
+            
+            // Reset button states
+            const buttons = document.querySelectorAll('.btn-pay');
+            buttons.forEach(btn => { btn.disabled = false; btn.innerHTML = btn.innerHTML.replace('⏳ PROCESSING...', btn.innerHTML.includes('UPI') ? '✅ Pay Now via UPI' : btn.innerHTML.includes('Card') ? '💳 Pay Now via Card' : '🏦 Pay Now via Net Banking'); });
+        }
+
+        function clearAllValidationMessages() {
+            // Clear UPI
+            document.getElementById('upiError').innerHTML = '';
+            document.getElementById('upiSuccess').innerHTML = '';
+            
+            // Clear Card
+            document.getElementById('cardError').innerHTML = '';
+            document.getElementById('expiryError').innerHTML = '';
+            document.getElementById('cvvError').innerHTML = '';
+            document.getElementById('cardNameError').innerHTML = '';
+            
+            // Clear Net Banking
+            document.getElementById('netIdError').innerHTML = '';
+            document.getElementById('netPassError').innerHTML = '';
+        }
+
+        // ==================== UPI VALIDATION ====================
+        
+        function validateUPIId(upiId) {
+            const upiPatterns = [
+                /^[a-zA-Z][a-zA-Z0-9._-]*@(okhdfcbank|icici|sbi|axis|hdfcbank|kaypay|upi)$/i,
+                /^[6-9][0-9]{9}@paytm$/,
+                /^[a-zA-Z][a-zA-Z0-9._-]*@(ybl|apl)$/i,
+                /^[a-zA-Z][a-zA-Z0-9._-]*@(airtel|freecharge)$/i
+            ];
+            
+            for (let pattern of upiPatterns) {
+                if (pattern.test(upiId)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function validateUPIRealtime() {
+            const upiId = document.getElementById('upiId').value.trim();
+            const upiError = document.getElementById('upiError');
+            const upiSuccess = document.getElementById('upiSuccess');
+            
+            if (upiId.length === 0) {
+                upiError.innerHTML = '';
+                upiSuccess.innerHTML = '';
+                return false;
+            }
+            
+            if (validateUPIId(upiId)) {
+                upiError.innerHTML = '';
+                upiSuccess.innerHTML = '✓ Valid UPI ID';
+                return true;
+            } else {
+                upiError.innerHTML = '❌ Invalid UPI ID. Format: username@bankname or mobile@paytm';
+                upiSuccess.innerHTML = '';
+                return false;
+            }
+        }
+
+        function validateAndProcessUPI() {
+            const upiId = document.getElementById('upiId').value.trim();
+            
+            // Clear previous errors
+            document.getElementById('upiError').innerHTML = '';
+            
+            if (upiId === "") {
+                document.getElementById('upiError').innerHTML = "UPI ID is required";
+                showFlash('Please enter UPI ID', 'error');
+                document.getElementById('upiId').focus();
+                return false;
+            }
+            
+            if (!validateUPIId(upiId)) {
+                document.getElementById('upiError').innerHTML = "Invalid UPI ID format";
+                showFlash('Invalid UPI ID! Use format: username@bankname or mobile@paytm', 'error');
+                document.getElementById('upiId').focus();
+                return false;
+            }
+            
+            processPayment('UPI', `${selectedUpiApp} - ${upiId}`);
+        }
+
+        // ==================== CARD VALIDATION ====================
+        
+        function validateLuhn(cardNumber) {
+            let sum = 0;
+            let isEven = false;
+            for (let i = cardNumber.length - 1; i >= 0; i--) {
+                let digit = parseInt(cardNumber.charAt(i), 10);
+                if (isEven) {
+                    digit *= 2;
+                    if (digit > 9) digit -= 9;
+                }
+                sum += digit;
+                isEven = !isEven;
+            }
+            return (sum % 10) === 0;
+        }
+
+        function validateCardNumber(cardNum) {
+            const cardNumClean = cardNum.replace(/\s/g, '');
+            if (cardNumClean.length < 13 || cardNumClean.length > 19) return false;
+            if (!/^\d+$/.test(cardNumClean)) return false;
+            return validateLuhn(cardNumClean);
+        }
+
+        function getCardType(cardNum) {
+            const patterns = {
+                'Visa': /^4/,
+                'Mastercard': /^5[1-5]/,
+                'RuPay': /^6[0-9]/,
+                'American Express': /^3[47]/
+            };
+            for (let [type, pattern] of Object.entries(patterns)) {
+                if (pattern.test(cardNum)) return type;
+            }
+            return 'Unknown';
+        }
+
+        function validateExpiry(expiry) {
+            if (!expiry.match(/^\d{2}\/\d{2}$/)) return false;
+            const [month, year] = expiry.split('/');
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear() % 100;
+            const currentMonth = currentDate.getMonth() + 1;
+            
+            if (parseInt(month) < 1 || parseInt(month) > 12) return false;
+            if (parseInt(year) < currentYear) return false;
+            if (parseInt(year) === currentYear && parseInt(month) < currentMonth) return false;
+            return true;
+        }
+
+        function validateCVV(cvv) {
+            return /^\d{3,4}$/.test(cvv);
+        }
+
+        function validateCardName(name) {
+            return name.trim().length >= 3 && /^[a-zA-Z\s]+$/.test(name);
+        }
+
+        function validateAndProcessCard() {
+            const cardNum = document.getElementById('cardNumber').value.replace(/\s/g, '');
+            const expiry = document.getElementById('expiry').value;
+            const cvv = document.getElementById('cvv').value;
+            const cardName = document.getElementById('cardName').value.trim();
+            
+            // Clear previous errors
+            document.getElementById('cardError').innerHTML = '';
+            document.getElementById('expiryError').innerHTML = '';
+            document.getElementById('cvvError').innerHTML = '';
+            document.getElementById('cardNameError').innerHTML = '';
+            
+            let isValid = true;
+            
+            if (!cardNum) {
+                document.getElementById('cardError').innerHTML = "Card number is required";
+                isValid = false;
+            } else if (!validateCardNumber(cardNum)) {
+                document.getElementById('cardError').innerHTML = "Invalid card number";
+                isValid = false;
+            } else {
+                const cardType = getCardType(cardNum);
+                document.getElementById('cardError').innerHTML = `✓ ${cardType}`;
+                document.getElementById('cardError').style.color = 'green';
+            }
+            
+            if (!expiry) {
+                document.getElementById('expiryError').innerHTML = "Expiry date is required";
+                isValid = false;
+            } else if (!validateExpiry(expiry)) {
+                document.getElementById('expiryError').innerHTML = "Invalid expiry date (MM/YY)";
+                isValid = false;
+            }
+            
+            if (!cvv) {
+                document.getElementById('cvvError').innerHTML = "CVV is required";
+                isValid = false;
+            } else if (!validateCVV(cvv)) {
+                document.getElementById('cvvError').innerHTML = "CVV must be 3-4 digits";
+                isValid = false;
+            }
+            
+            if (!cardName) {
+                document.getElementById('cardNameError').innerHTML = "Cardholder name is required";
+                isValid = false;
+            } else if (!validateCardName(cardName)) {
+                document.getElementById('cardNameError').innerHTML = "Enter valid name (letters only)";
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                showFlash('Please fix the errors above', 'error');
+                return false;
+            }
+            
+            processPayment('Card', `${getCardType(cardNum)} ending with ${cardNum.slice(-4)}`);
+        }
+
+        // ==================== NET BANKING VALIDATION ====================
+        
+        function validateAndProcessNetBanking() {
+            const netId = document.getElementById('netbankingId').value.trim();
+            const netPass = document.getElementById('netbankingPassword').value;
+            
+            // Clear previous errors
+            document.getElementById('netIdError').innerHTML = '';
+            document.getElementById('netPassError').innerHTML = '';
+            
+            let isValid = true;
+            
+            if (!netId) {
+                document.getElementById('netIdError').innerHTML = "Customer ID is required";
+                isValid = false;
+            } else if (netId.length < 4) {
+                document.getElementById('netIdError').innerHTML = "Customer ID must be at least 4 characters";
+                isValid = false;
+            }
+            
+            if (!netPass) {
+                document.getElementById('netPassError').innerHTML = "Password is required";
+                isValid = false;
+            } else if (netPass.length < 4) {
+                document.getElementById('netPassError').innerHTML = "Password must be at least 4 characters";
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                showFlash('Please fix the errors above', 'error');
+                return false;
+            }
+            
+            processPayment('Net Banking', `${selectedBank} Bank - ${netId}`);
+        }
+
+        // ==================== PROCESS PAYMENT ====================
+        
+        function processPayment(method, paymentDetail) {
+            // Disable all payment buttons
+            const buttons = document.querySelectorAll('.btn-pay');
+            buttons.forEach(btn => { btn.disabled = true; });
+            
+            // Show processing message on the active button
+            const activePanel = document.querySelector('.payment-panel.active');
+            const activeBtn = activePanel.querySelector('.btn-pay');
+            if (activeBtn) activeBtn.innerHTML = '⏳ PROCESSING...';
+            
+            showFlash(`Processing ${method} payment via ${paymentDetail}...`, 'success');
+            
+            safeJsonFetch('/user/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    payment_method: method,
+                    payment_detail: paymentDetail,
+                    amount: currentCartTotal
+                })
+            })
+            .then(data => {
+                closePaymentModal();
+                if (data.success) {
+                    showFlash(`✅ ${data.message}`, 'success');
+                    loadCart();
+                    updateCartCount();
+                    setTimeout(() => {
+                        window.location.href = '/user/myorders';
+                    }, 2000);
+                } else {
+                    showFlash(data.message, 'error');
+                    // Re-enable buttons
+                    buttons.forEach(btn => { btn.disabled = false; });
+                    if (activeBtn) activeBtn.innerHTML = activeBtn.innerHTML.includes('UPI') ? '✅ Pay Now via UPI' : activeBtn.innerHTML.includes('Card') ? '💳 Pay Now via Card' : '🏦 Pay Now via Net Banking';
+                }
+            })
+            .catch(error => {
+                closePaymentModal();
+                console.error('Error:', error);
+                showFlash(error.message || 'Payment failed! Please try again.', 'error');
+                buttons.forEach(btn => { btn.disabled = false; });
+            });
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        
+        function initPaymentTabs() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const panels = {
+                'upi': document.getElementById('upiPanel'),
+                'card': document.getElementById('cardPanel'),
+                'netbanking': document.getElementById('netbankingPanel')
+            };
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const panelId = btn.getAttribute('data-panel');
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    Object.values(panels).forEach(panel => panel.classList.remove('active'));
+                    panels[panelId].classList.add('active');
+                    clearAllValidationMessages();
+                });
+            });
+            
+            // UPI app selection
+            const upiApps = document.querySelectorAll('.upi-app');
+            upiApps.forEach(app => {
+                app.addEventListener('click', () => {
+                    upiApps.forEach(a => a.classList.remove('selected'));
+                    app.classList.add('selected');
+                    selectedUpiApp = app.getAttribute('data-app');
+                });
+            });
+            
+            // Bank selection
+            const bankOptions = document.querySelectorAll('.bank-option');
+            bankOptions.forEach(bank => {
+                bank.addEventListener('click', () => {
+                    const radio = bank.querySelector('input[type="radio"]');
+                    radio.checked = true;
+                    bankOptions.forEach(b => b.classList.remove('selected'));
+                    bank.classList.add('selected');
+                    selectedBank = radio.value;
+                });
+            });
+            
+            // UPI real-time validation
+            const upiInput = document.getElementById('upiId');
+            if (upiInput) {
+                upiInput.addEventListener('input', validateUPIRealtime);
+            }
+            
+            // Card number formatting
+            const cardInput = document.getElementById('cardNumber');
+            if (cardInput) {
+                cardInput.addEventListener('input', function(e) {
+                    let val = e.target.value.replace(/\s/g, '');
+                    if (val.length > 16) val = val.slice(0, 16);
+                    let formatted = '';
+                    for (let i = 0; i < val.length; i++) {
+                        if (i > 0 && i % 4 === 0) formatted += ' ';
+                        formatted += val[i];
+                    }
+                    e.target.value = formatted;
+                });
+            }
+            
+            // Expiry formatting
+            const expiryInput = document.getElementById('expiry');
+            if (expiryInput) {
+                expiryInput.addEventListener('input', function(e) {
+                    let val = e.target.value.replace(/\D/g, '');
+                    if (val.length >= 2) {
+                        val = val.slice(0, 2) + '/' + val.slice(2, 4);
+                    }
+                    e.target.value = val;
+                });
+            }
+        }
+
+        // Load cart on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCart();
+            updateCartCount();
+            initPaymentTabs();
+        });
+    </script>
+</body>
+</html>

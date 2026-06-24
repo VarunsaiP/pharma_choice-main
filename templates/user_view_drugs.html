@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Drugs - Pharma Choice</title>
+    <link href="../static/css/style.css" rel="stylesheet">
+    <script src="../static/js/validations.js"></script>
+    <script src="../static/js/session_fetch.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <a href="/user/dashboard">Dashboard</a>
+        <a href="/user/drugs">All Drugs</a>
+        <a href="/user/cart" class="cart-link">🛒 Cart <span class="cart-badge" id="cartBadge">0</span></a>
+        <a href="/user/myorders">My Orders</a>
+        <a href="/logout">Logout</a>
+    </div>
+    
+    <div class="container">
+        <h2>All Drugs</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Filters -->
+        <div class="filters">
+            <form method="GET" class="filter-form">
+                <div class="filter-group">
+                    <label>Filter by Category</label>
+                    <select name="category">
+                        <option value="All Categories">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.category_name }}">{{ cat.category_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Search Drug Name</label>
+                    <div class="search-suggest-wrapper">
+                        <input type="text" id="drugSearch" name="search" value="{{ request.args.get('search', '') }}" placeholder="e.g., paracetamol" autocomplete="off">
+                        <div id="drugSuggestions" class="search-suggestions"></div>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Sort</label>
+                    <select name="sort">
+                        <option value="A-Z">A - Z</option>
+                        <option value="Z-A">Z - A</option>
+                        <option value="Price Low to High">Price Low to High</option>
+                        <option value="Price High to Low">Price High to Low</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn-filter">Apply</button>
+            </form>
+        </div>
+        
+        <div class="drugs-grid">
+            {% for drug in drugs %}
+            <div class="drug-card">
+                <h3>{{ drug.drug_name }}</h3>
+                <p class="category">{{ drug.category }}</p>
+                <div class="price">
+                    <span class="original">₹{{ drug.price }}</span>
+                    <span class="discount">-{{ drug.discount }}%</span>
+                </div>
+                <p class="final-price">₹{{ drug.final_price }}</p>
+                <p class="stock">Stock: {{ drug.available_stock }}</p>
+                <form action="/user/addtocart/{{ drug.id }}" method="POST">
+                    <div class="qty-selector">
+                        <label>Qty:</label>
+                        <input type="number" name="quantity" value="1" min="1" max="{{ drug.available_stock }}">
+                    </div>
+                    <button type="submit" class="btn-add-to-cart">Add to Cart</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <script>
+        (function () {
+            const drugNames = {{ all_drug_names|tojson }};
+            const searchInput = document.getElementById('drugSearch');
+            const suggestionsBox = document.getElementById('drugSuggestions');
+            const cartBadge = document.getElementById('cartBadge');
+
+            if (!searchInput || !suggestionsBox) {
+                if (cartBadge) {
+                    safeJsonFetch('/api/cart/count')
+                        .then(data => {
+                            cartBadge.textContent = data.count;
+                        })
+                        .catch(() => {
+                            cartBadge.textContent = '0';
+                        });
+                }
+                return;
+            }
+
+            function hideSuggestions() {
+                suggestionsBox.innerHTML = '';
+                suggestionsBox.style.display = 'none';
+            }
+
+            function showSuggestions(matches) {
+                if (!matches.length) {
+                    hideSuggestions();
+                    return;
+                }
+
+                suggestionsBox.innerHTML = matches.map(function (name) {
+                    return '<button type="button" class="search-suggestion-item">' + name + '</button>';
+                }).join('');
+                suggestionsBox.style.display = 'block';
+
+                const items = suggestionsBox.querySelectorAll('.search-suggestion-item');
+                items.forEach(function (item) {
+                    item.addEventListener('click', function () {
+                        searchInput.value = item.textContent;
+                        hideSuggestions();
+                    });
+                });
+            }
+
+            searchInput.addEventListener('input', function () {
+                const value = searchInput.value.trim().toLowerCase();
+
+                if (value.length < 4) {
+                    hideSuggestions();
+                    return;
+                }
+
+                const matches = drugNames.filter(function (name) {
+                    return name.toLowerCase().startsWith(value);
+                }).slice(0, 8);
+
+                showSuggestions(matches);
+            });
+
+            searchInput.addEventListener('blur', function () {
+                setTimeout(hideSuggestions, 150);
+            });
+
+            if (cartBadge) {
+                safeJsonFetch('/api/cart/count')
+                    .then(data => {
+                        cartBadge.textContent = data.count;
+                    })
+                    .catch(() => {
+                        cartBadge.textContent = '0';
+                    });
+            }
+        })();
+    </script>
+</body>
+</html>
